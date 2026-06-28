@@ -13,23 +13,23 @@ def seed_database():
 
     if count == 0:
         students = [
-            ("Akhil", 20, "Hyderabad", "AI", 92),
-            ("Sneha", 21, "Bangalore", "CSE", 88),
-            ("Rahul", 22, "Hyderabad", "ECE", 75),
-            ("Meena", 20, "Chennai", "Data Science", 95),
-            ("Ravi", 21, "Mumbai", "AI", 81),
-            ("Anjali", 22, "Delhi", "IT", 89),
-            ("Kiran", 20, "Hyderabad", "AI", 78),
-            ("Priya", 21, "Pune", "CSE", 84),
-            ("Vikram", 23, "Chennai", "Mechanical", 73),
-            ("Divya", 20, "Hyderabad", "Data Science", 97),
+            ("Akhil", 20, "Hyderabad", "A", "AI", 92),
+            ("Sneha", 21, "Bangalore", "B", "CSE", 88),
+            ("Rahul", 22, "Hyderabad", "A", "ECE", 75),
+            ("Meena", 20, "Chennai", "B", "Data Science", 95),
+            ("Ravi", 21, "Mumbai", "A", "AI", 81),
+            ("Anjali", 22, "Delhi", "B", "IT", 89),
+            ("Kiran", 20, "Hyderabad", "A", "AI", 78),
+            ("Priya", 21, "Pune", "B", "CSE", 84),
+            ("Vikram", 23, "Chennai", "A", "Mechanical", 73),
+            ("Divya", 20, "Hyderabad", "B", "Data Science", 97),
         ]
 
         cursor.executemany(
             """
             INSERT INTO students
-            (name, age, city, course, marks)
-            VALUES (?, ?, ?, ?, ?)
+            (name, age, city, section, course, marks)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             students,
         )

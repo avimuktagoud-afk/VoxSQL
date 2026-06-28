@@ -11,6 +11,7 @@ def create_tables():
         name TEXT NOT NULL,
         age INTEGER,
         city TEXT,
+        section TEXT,
         course TEXT,
         marks INTEGER
     )

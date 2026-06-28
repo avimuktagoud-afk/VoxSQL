@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.routes import router
+from backend.database.db import initialize_database
 
 app = FastAPI(
     title="VoxSQL Backend",
@@ -22,6 +23,11 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+
+@app.on_event("startup")
+def startup():
+    initialize_database()
 
 
 @app.get("/")

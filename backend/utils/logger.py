@@ -1,12 +1,9 @@
 import json
 from datetime import datetime
-from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
-LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(exist_ok=True)
+from backend.config import HISTORY_PATH
 
-LOG_FILE = LOG_DIR / "history.json"
+LOG_FILE = HISTORY_PATH
 
 
 def log_query(question: str, sql: str, rows: int):

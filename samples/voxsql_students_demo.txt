@@ -1,0 +1,20 @@
+name: Asha
+age: 20
+city: Hyderabad
+section: A
+course: AI
+marks: 91
+
+name: Dev
+age: 21
+city: Pune
+section: B
+course: CSE
+marks: 78
+
+name: Meera
+age: 22
+city: Hyderabad
+section: B
+course: Data Science
+marks: 88

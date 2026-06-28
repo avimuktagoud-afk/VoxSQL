@@ -10,6 +10,84 @@ VoxSQL is deployed as a simple local web application using **Streamlit**.
 
 ---
 
+## Current Local Run
+
+Install dependencies from the project root:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run the Streamlit frontend only:
+
+```bash
+streamlit run app.py
+```
+
+Run the FastAPI backend only:
+
+```bash
+python -m uvicorn backend.main:app --reload
+```
+
+Open backend docs at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Run both locally.
+
+macOS/Linux:
+
+```bash
+bash start.sh
+```
+
+Windows:
+
+```bat
+start.bat
+```
+
+The Streamlit app can run by itself for offline local mode because it imports and calls the backend Python helpers directly. FastAPI remains available for API demos and documentation.
+
+---
+
+## Deployment Notes
+
+VoxSQL is designed for local deployment on a normal laptop.
+
+* Core logic runs locally
+* SQLite is stored locally in `database/voxsql.db`
+* Query history is stored locally in `logs/query_history.json`
+* SQL generation is rule-based and local
+* No OpenAI, Gemini, Anthropic, or other cloud AI APIs
+* No CUDA, GPU, or cloud inference dependency
+* CPU-only after dependencies are installed
+* Uses relative project paths through `pathlib.Path`
+* Works on macOS and Windows with Python 3.9 compatible dependencies
+
+Supported uploads in the Streamlit app:
+
+* CSV
+* Excel `.xlsx`
+* TXT records
+
+Uploaded records are normalized and saved into the SQLite table `uploaded_data`.
+
+Example prompts:
+
+```text
+show students from section A
+show students from section B with marks above 75
+show students from Hyderabad
+show students with marks above 90
+show all students
+```
+
+---
+
 ## Problem Statement
 
 Many organizations store important records in databases, but not everyone knows how to write SQL queries. In places like rural offices, schools, hospitals, NGOs, small businesses, and government departments, internet access may be limited or unavailable.
@@ -320,40 +398,22 @@ The Streamlit app provides:
 
 ```text
 voxsql/
-│
 ├── app.py
-│
-├── src/
-│   ├── database.py
-│   ├── speech.py
-│   ├── sql_generator.py
-│   ├── query_executor.py
-│   └── utils.py
-│
-├── models/
-│   ├── whisper/
-│   └── llama/
-│
+├── backend/
+│   ├── api/
+│   ├── database/
+│   ├── services/
+│   ├── utils/
+│   ├── config.py
+│   └── main.py
 ├── database/
 │   └── voxsql.db
-│
 ├── logs/
 │   └── query_history.json
-│
-├── .specify/
-│   ├── memory.md
-│   ├── templates.md
-│   └── spec.md
-│
-├── tests/
-│   └── test_queries.py
-│
 ├── README.md
 ├── requirements.txt
-├── LICENSE
-├── CONTRIBUTING.md
-├── CHANGELOG.md
-└── .gitlab-ci.yml
+├── start.sh
+└── start.bat
 ```
 
 ---
@@ -405,16 +465,19 @@ The app will open in the browser locally.
 
 ## Requirements
 
-Example `requirements.txt`:
+Root `requirements.txt`:
 
 ```txt
 streamlit
 pandas
-sqlite3
-python-dotenv
+openpyxl
+fastapi
+uvicorn
+pydantic
+python-multipart
 ```
 
-Note: `sqlite3` is included with Python by default, but it is listed here to show that SQLite is part of the project stack.
+Note: `sqlite3` is included with Python by default.
 
 ---
 

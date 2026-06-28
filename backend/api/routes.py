@@ -2,7 +2,7 @@
 API Routes for VoxSQL.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from backend.api.schemas import (
     TextQueryRequest,
@@ -12,7 +12,14 @@ from backend.api.schemas import (
 
 from backend.services.sql_generator import generate_sql
 from backend.services.query_executor import execute_query
+from backend.services.history import save_query_history
+from backend.services.data_loader import (
+    get_table_columns,
+    parse_uploaded_file,
+    save_dataframe_to_uploaded_data,
+)
 from backend.services.whisper_service import transcribe_audio
+from backend.database.db import initialize_database
 
 router = APIRouter()
 
@@ -22,6 +29,7 @@ router = APIRouter()
     response_model=HealthResponse,
 )
 def health():
+    initialize_database()
 
     return HealthResponse(
         status="healthy",
@@ -30,7 +38,7 @@ def health():
 
 
 @router.post(
-    "/text-query",
+    "/query",
     response_model=TextQueryResponse,
 )
 def text_query(request: TextQueryRequest):
@@ -43,6 +51,7 @@ def text_query(request: TextQueryRequest):
             request.question,
             sql,
         )
+        save_query_history(request.question, sql, result)
 
         return TextQueryResponse(
             question=request.question,
@@ -52,6 +61,31 @@ def text_query(request: TextQueryRequest):
 
     except Exception as e:
 
+        raise HTTPException(
+            status_code=400,
+            detail=str(e),
+        )
+
+
+@router.post(
+    "/text-query",
+    response_model=TextQueryResponse,
+)
+def legacy_text_query(request: TextQueryRequest):
+    return text_query(request)
+
+
+@router.post("/upload")
+def upload_file(file: UploadFile = File(...)):
+    try:
+        df = parse_uploaded_file(file.file, file.filename or "")
+        save_dataframe_to_uploaded_data(df)
+        return {
+            "rows": len(df),
+            "columns": get_table_columns(),
+            "preview": df.head(10).to_dict(orient="records"),
+        }
+    except Exception as e:
         raise HTTPException(
             status_code=400,
             detail=str(e),

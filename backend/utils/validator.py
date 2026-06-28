@@ -4,6 +4,9 @@ SQL Validation Utilities
 Ensures only safe SELECT queries are executed.
 """
 
+import re
+
+
 FORBIDDEN_KEYWORDS = [
     "DROP",
     "DELETE",
@@ -37,13 +40,17 @@ def validate_sql(sql: str) -> bool:
     if not sql:
         return False
 
-    sql_upper = sql.upper()
+    normalized_sql = sql.strip()
+    sql_upper = normalized_sql.upper()
 
     if not sql_upper.startswith("SELECT"):
         return False
 
+    if ";" in normalized_sql.rstrip(";"):
+        return False
+
     for keyword in FORBIDDEN_KEYWORDS:
-        if keyword in sql_upper:
+        if re.search(rf"\b{keyword}\b", sql_upper):
             return False
 
     return True

@@ -1,440 +1,129 @@
-import json
-import requests
-from pathlib import Path
-
 import pandas as pd
 import streamlit as st
 
-
-HISTORY_PATH = Path("logs/query_history.json")
-
-
-def load_query_history():
-    """Load query history from local JSON file."""
-    if not HISTORY_PATH.exists():
-        return []
-
-    try:
-        with open(HISTORY_PATH, "r", encoding="utf-8") as file:
-            content = file.read().strip()
-            if not content:
-                return []
-            return json.loads(content)
-    except (json.JSONDecodeError, OSError):
-        return []
+from backend.database.db import initialize_database
+from backend.services.data_loader import (
+    get_table_columns,
+    parse_uploaded_file,
+    save_dataframe_to_uploaded_data,
+)
+from backend.services.history import load_query_history, save_query_history
+from backend.services.query_executor import execute_query
+from backend.services.sql_generator import generate_sql
+from backend.services.whisper_service import transcribe_audio
 
 
-def save_query_history(user_query, generated_sql, result):
-    """Save query history locally."""
-    if not user_query.strip():
-        return
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+def add_custom_css(theme: str):
+    is_dark = theme == "Dark"
+    app_bg = "#0b1220" if is_dark else "#f8fafc"
+    panel_bg = "#111827" if is_dark else "#ffffff"
+    sidebar_bg = "#020617" if is_dark else "#e5e7eb"
+    text_color = "#f8fafc" if is_dark else "#111827"
+    muted_color = "#cbd5e1" if is_dark else "#334155"
+    border_color = "#334155" if is_dark else "#cbd5e1"
+    input_bg = "#1f2937" if is_dark else "#ffffff"
+    hero_bg = "#172554" if is_dark else "#0f172a"
 
-    history = load_query_history()
-
-    # ❗ prevent duplicate consecutive entries
-    if history and history[-1]["user_query"] == user_query:
-        return
-
-    history.append(
-        {
-            "user_query": user_query,
-            "generated_sql": generated_sql,
-            "result": result,
-        }
-    )
-
-    with open(HISTORY_PATH, "w", encoding="utf-8") as file:
-        json.dump(history, file, indent=2)
-
-def transcribe_audio(audio_file):
-    return "Show students from Hyderabad"
-
-
-def generate_sql_from_text(text_query):
-    """
-    TODO: Connect this with backend local text-to-SQL model.
-    Temporary rule-based fallback for frontend demo.
-    """
-    query = text_query.lower().strip()
-
-    has_hyderabad = "hyderabad" in query
-    has_marks_above_80 = (
-        "marks above 80" in query
-        or "marks greater than 80" in query
-        or "marks more than 80" in query
-        or "above 80" in query
-        or "greater than 80" in query
-        or "more than 80" in query
-    )
-
-    if has_hyderabad and has_marks_above_80:
-        return "SELECT * FROM students WHERE LOWER(city) = 'hyderabad' AND marks > 80;"
-
-    if has_hyderabad:
-        return "SELECT * FROM students WHERE LOWER(city) = 'hyderabad';"
-
-    if has_marks_above_80:
-        return "SELECT * FROM students WHERE marks > 80;"
-
-    if "data science" in query:
-        return "SELECT * FROM students WHERE LOWER(course) = 'data science';"
-
-    if "data analytics" in query:
-        return "SELECT * FROM students WHERE LOWER(course) = 'data analytics';"
-
-    if "ai" in query:
-        return "SELECT * FROM students WHERE LOWER(course) = 'ai';"
-
-    if "all students" in query or "show students" in query:
-        return "SELECT * FROM students;"
-
-    return "SELECT * FROM students;"
-
-
-def execute_sql_query(user_query):
-    """
-    Calls backend API and returns SQL + Results.
-    """
-
-    try:
-        response = requests.post(
-            "http://127.0.0.1:8000/text-query",
-            json={"question": user_query},
-            timeout=10,
-        )
-
-        if response.status_code == 200:
-            data = response.json()
-
-            return {
-                "sql": data["sql"],
-                "results": data["results"],
-            }
-
-    except Exception as e:
-        st.error(f"Backend not running: {e}")
-
-    return {
-        "sql": "",
-        "results": [],
-    }
-
-def add_custom_css():
     st.markdown(
-        """
+        f"""
         <style>
-        /* Main app background */
-        .stApp {
-            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #ecfeff 100%);
-        }
-
-        /* Force normal Streamlit text to stay dark and visible */
-        .stMarkdown,
-        .stMarkdown p,
-        .stMarkdown span,
-        .stMarkdown div,
-        .stText,
-        label,
-        p {
-            color: #0f172a !important;
-        }
-
-        /* Input boxes */
-        textarea,
-        input {
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-        }
-
-        /* Radio button text */
-        div[role="radiogroup"] label,
-        div[role="radiogroup"] span {
-            color: #0f172a !important;
-        }
-
-        /* File uploader text */
-        section[data-testid="stFileUploader"] label,
-        section[data-testid="stFileUploader"] span,
-        section[data-testid="stFileUploader"] p {
-            color: #0f172a !important;
-        }
-
-        /* Hero section */
-        .hero-box {
-            background: linear-gradient(90deg, #4f46e5, #06b6d4);
-            padding: 32px;
-            border-radius: 22px;
-            color: white !important;
-            text-align: center;
-            margin-bottom: 28px;
-            box-shadow: 0 12px 30px rgba(79, 70, 229, 0.25);
-        }
-
-        .hero-box h1,
-        .hero-box h3,
-        .hero-box p {
-            color: white !important;
-        }
-
-        /* Cards */
-        .feature-card {
-            background-color: #ffffff;
-            padding: 22px;
-            border-radius: 18px;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-            border: 1px solid #e2e8f0;
-            min-height: 150px;
-            margin-bottom: 15px;
-        }
-
-        .feature-card h4 {
-            color: #4f46e5 !important;
-            margin-bottom: 10px;
-        }
-
-        .feature-card p {
-            color: #334155 !important;
-        }
-
-        /* About box */
-        .info-box {
-            background-color: #ffffff;
-            padding: 20px;
-            border-radius: 18px;
-            border-left: 6px solid #06b6d4;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+        .stApp {{
+            background: {app_bg};
+            color: {text_color};
+        }}
+        .block-container {{
+            padding-top: 2rem;
+            max-width: 1180px;
+        }}
+        h1, h2, h3, h4, h5, h6, p, label, span,
+        .stMarkdown, .stMarkdown p, .stMarkdown span,
+        div[data-testid="stText"], div[data-testid="stCaptionContainer"] {{
+            color: {text_color} !important;
+        }}
+        textarea, input, div[data-baseweb="select"] > div {{
+            background: {input_bg} !important;
+            color: {text_color} !important;
+            border-color: {border_color} !important;
+        }}
+        section[data-testid="stFileUploader"] div {{
+            color: {text_color} !important;
+        }}
+        div[data-testid="stAlert"] div {{
+            color: #111827 !important;
+        }}
+        .hero {{
+            background: {hero_bg};
+            color: white;
+            padding: 24px;
+            border-radius: 8px;
             margin-bottom: 20px;
-        }
-
-        .info-box h3 {
-            color: #1e293b !important;
-        }
-
-        .info-box p {
-            color: #334155 !important;
-        }
-
-        /* Section titles */
-        .section-title {
-            color: #1e293b !important;
-            font-size: 28px;
-            font-weight: 700;
-            margin-top: 20px;
-            margin-bottom: 12px;
-        }
-
-        /* Badges */
-        .small-badge {
-            display: inline-block;
-            background-color: #dcfce7;
-            color: #166534 !important;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-right: 8px;
-            margin-bottom: 8px;
-        }
-
-        .blue-badge {
-            display: inline-block;
-            background-color: #dbeafe;
-            color: #1d4ed8 !important;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-right: 8px;
-            margin-bottom: 8px;
-        }
-
-        .purple-badge {
-            display: inline-block;
-            background-color: #ede9fe;
-            color: #6d28d9 !important;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-right: 8px;
-            margin-bottom: 8px;
-        }
-
-        /* Button */
-        .stButton > button {
-            background: linear-gradient(90deg, #4f46e5, #06b6d4);
+        }}
+        .hero h1,
+        .hero p {{
             color: white !important;
-            border-radius: 12px;
-            padding: 12px 24px;
-            border: none;
-            font-weight: 700;
-            width: 100%;
-        }
-
-        .stButton > button:hover {
-            background: linear-gradient(90deg, #4338ca, #0891b2);
-            color: white !important;
-            border: none;
-        }
-
-        /* Sidebar */
-        div[data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #111827, #1e293b);
-        }
-
-        div[data-testid="stSidebar"] h1,
-        div[data-testid="stSidebar"] h2,
-        div[data-testid="stSidebar"] h3,
-        div[data-testid="stSidebar"] p,
-        div[data-testid="stSidebar"] span,
-        div[data-testid="stSidebar"] div {
-            color: white !important;
-        }
-
-        .sidebar-box {
-            background-color: rgba(255, 255, 255, 0.12);
+            margin: 0;
+        }}
+        .metric-band {{
+            background: {panel_bg};
+            border: 1px solid {border_color};
+            border-radius: 8px;
             padding: 14px;
-            border-radius: 14px;
-            margin-bottom: 12px;
-            color: white !important;
-        }
-
-        .sidebar-box,
-        .sidebar-box * {
-            color: white !important;
-        }
-
-        /* Expander text */
-        details,
-        details summary,
-        details p,
-        details span {
-            color: #0f172a !important;
-        }
-
-        /* Dataframe/table text */
-        div[data-testid="stDataFrame"] {
-            color: #0f172a !important;
-        }
+            min-height: 88px;
+        }}
+        .metric-band strong {{
+            color: {text_color} !important;
+            display: block;
+            margin-bottom: 6px;
+        }}
+        .metric-band span {{
+            color: {muted_color} !important;
+        }}
+        div[data-testid="stSidebar"] {{
+            background: {sidebar_bg};
+        }}
+        div[data-testid="stSidebar"] * {{
+            color: {text_color} !important;
+        }}
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-def main():
-    st.set_page_config(
-        page_title="VoxSQL",
-        page_icon="🎙️",
-        layout="wide",
+
+def run_local_query(user_query: str):
+    generated_sql = generate_sql(user_query)
+    result = execute_query(user_query, generated_sql)
+    save_query_history(user_query, generated_sql, result)
+    return generated_sql, result
+
+
+def upload_data_section():
+    st.subheader("Upload student data")
+    uploaded_file = st.file_uploader(
+        "Upload CSV, Excel (.xlsx), or TXT records",
+        type=["csv", "xlsx", "txt"],
     )
 
-    add_custom_css()
+    if uploaded_file is None:
+        columns = get_table_columns()
+        st.info("Using the local demo table until you upload your own data.")
+        st.write("Detected columns:", ", ".join(columns) if columns else "No table found")
+        return
 
-    history = load_query_history()
+    try:
+        uploaded_file.seek(0)
+        df = parse_uploaded_file(uploaded_file, uploaded_file.name)
+        save_dataframe_to_uploaded_data(df)
 
-    with st.sidebar:
-        st.markdown("## 🎙️ VoxSQL")
-        st.markdown("### Project Status")
+        st.success(f"Saved {len(df)} rows into SQLite table `uploaded_data`.")
+        st.write("Detected columns:", ", ".join(df.columns))
+        st.dataframe(df.head(20), use_container_width=True)
+    except Exception as error:
+        st.error(f"Could not load this file: {error}")
 
-        st.markdown(
-            """
-            <div class="sidebar-box">
-                ✅ Offline-first<br>
-                ✅ CPU-only<br>
-                ✅ Streamlit UI<br>
-                ✅ SQLite Local DB
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
 
-        st.markdown("### Team Role")
-        st.markdown(
-            """
-            <div class="sidebar-box">
-                👩‍💻 Member 1<br>
-                Frontend Developer
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        st.markdown("### Query History")
-        st.markdown(
-            f"""
-            <div class="sidebar-box">
-                🕘 Total Queries: {len(history)}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.markdown(
-        """
-        <div class="hero-box">
-            <h1>🎙️ VoxSQL</h1>
-            <h3>Offline Voice-to-SQL Database Assistant</h3>
-            <p>Ask database questions using voice or text. Run everything locally, offline, and CPU-first.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.markdown(
-            """
-            <div class="feature-card">
-                <h4>⚡ Offline First</h4>
-                <p>Works without internet. All processing stays on the local device.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with col2:
-        st.markdown(
-            """
-            <div class="feature-card">
-                <h4>🧠 CPU First</h4>
-                <p>Designed for normal laptops without GPU or CUDA dependency.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with col3:
-        st.markdown(
-            """
-            <div class="feature-card">
-                <h4>🗄️ SQLite Powered</h4>
-                <p>Runs generated SQL on a local SQLite database and displays results.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.markdown(
-        """
-        <div class="info-box">
-            <h3>About VoxSQL</h3>
-            <p>
-            VoxSQL converts natural language voice or text queries into SQL queries
-            and displays structured results from a local database. It follows the hackathon
-            rule of no cloud APIs, no GPU dependency, and offline-first execution.
-            </p>
-            <span class="small-badge">Offline</span>
-            <span class="blue-badge">CPU Only</span>
-            <span class="purple-badge">Open Source</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown('<div class="section-title">📝 Ask Your Database</div>', unsafe_allow_html=True)
-
+def query_section():
+    st.subheader("Ask your data")
     input_method = st.radio(
         "Choose input method",
         ["Text Query", "Voice Upload"],
@@ -446,108 +135,132 @@ def main():
     if input_method == "Text Query":
         user_query = st.text_area(
             "Enter your question",
-            placeholder="Example: Show students from Hyderabad with marks above 80",
-            height=120,
+            placeholder="show students from section A",
+            height=110,
         )
-
-        st.info("💡 Try: Show students from Hyderabad with marks above 80")
-
     else:
         audio_file = st.file_uploader(
             "Upload audio file",
             type=["wav", "mp3", "m4a"],
         )
-
         if audio_file is not None:
             st.audio(audio_file)
             user_query = transcribe_audio(audio_file)
-
-            st.success("Audio uploaded successfully!")
-
-            st.markdown("### 🎧 Transcribed Text")
             st.info(user_query)
         else:
-            st.warning("Upload an audio file to continue.")
+            st.warning("Upload an audio file or switch to text query.")
 
-    st.divider()
+    examples = [
+        "show students from section A",
+        "show students from section B with marks above 75",
+        "show students from Hyderabad",
+        "show students with marks above 90",
+        "show all students",
+    ]
+    st.caption("Try: " + " | ".join(examples))
 
-    generate_button = st.button("🚀 Generate SQL")
+    if not st.button("Generate SQL", use_container_width=True):
+        return
 
-    if generate_button:
-      if not user_query.strip():
-        st.error("Please enter a text query or upload an audio file.")
+    if not user_query.strip():
+        st.error("Please enter a question first.")
         return
 
     try:
-        with st.spinner("Generating SQL and executing on local SQLite database..."):
-            backend_response = execute_sql_query(user_query)
+        with st.spinner("Generating SQL locally and querying SQLite..."):
+            generated_sql, result = run_local_query(user_query)
 
-            generated_sql = backend_response["sql"]
-            result = backend_response["results"]
+        st.success("Query completed locally.")
+        st.markdown("#### Generated SQL")
+        st.code(generated_sql, language="sql")
 
-        st.success("SQL generated successfully!")
-
-        sql_col, status_col = st.columns([2, 1])
-
-        with sql_col:
-            st.markdown(
-                '<div class="section-title">💻 Generated SQL</div>',
-                unsafe_allow_html=True,
-            )
-            st.code(generated_sql, language="sql")
-
-        with status_col:
-            st.markdown(
-                '<div class="section-title">✅ Status</div>',
-                unsafe_allow_html=True,
-            )
-            st.success("Local query completed")
-            st.info("No cloud API used")
-
-        st.markdown(
-            '<div class="section-title">📊 Query Results</div>',
-            unsafe_allow_html=True,
-        )
-
+        st.markdown("#### Result table")
         if result:
-            df = pd.DataFrame(result)
-            st.dataframe(df, use_container_width=True)
-
-            st.markdown(
-                '<div class="section-title">🧾 JSON Output</div>',
-                unsafe_allow_html=True,
-            )
-            st.json(result)
+            st.dataframe(pd.DataFrame(result), use_container_width=True)
         else:
             st.warning("No records found.")
 
-        save_query_history(user_query, generated_sql, result)
-
+        st.markdown("#### JSON output")
+        st.json(result)
     except Exception as error:
-        st.error(f"Something went wrong: {error}")
+        st.error(f"Could not run query: {error}")
 
-    st.divider()
 
-    st.markdown('<div class="section-title">🕘 Local Query History</div>', unsafe_allow_html=True)
+def history_section():
+    st.subheader("Local query history")
+    history = load_query_history()
 
-    updated_history = load_query_history()
-
-    if updated_history:
-        for index, item in enumerate(reversed(updated_history[-5:]), start=1):
-            with st.expander(f"Query {index}: {item['user_query']}"):
-                st.markdown("**Generated SQL:**")
-                st.code(item["generated_sql"], language="sql")
-
-                st.markdown("**Result:**")
-                st.json(item["result"])
-    else:
+    if not history:
         st.info("No query history yet.")
+        return
+
+    for index, item in enumerate(reversed(history[-5:]), start=1):
+        user_query = item.get("user_query") or item.get("question") or "Query"
+        with st.expander(f"{index}. {user_query}"):
+            st.code(item.get("generated_sql") or item.get("sql", ""), language="sql")
+            st.json(item.get("result", []))
+
+
+def main():
+    st.set_page_config(
+        page_title="VoxSQL",
+        page_icon="SQL",
+        layout="wide",
+    )
+    initialize_database()
+
+    history = load_query_history()
+
+    with st.sidebar:
+        st.title("VoxSQL")
+        theme = st.radio("Mode", ["Light", "Dark"], horizontal=True)
+        st.write("Offline-first")
+        st.write("CPU-only")
+        st.write("SQLite local DB")
+        st.write(f"Queries saved: {len(history)}")
+        st.divider()
+        st.write("Supported files")
+        st.write("CSV, XLSX, TXT")
+        st.write("Audio: WAV, MP3, M4A")
+        st.write("Samples in `samples/`")
+
+    add_custom_css(theme)
+
+    st.markdown(
+        """
+        <div class="hero">
+            <h1>VoxSQL</h1>
+            <p>Local student-data uploads, rule-based text-to-SQL, and SQLite results without cloud AI APIs.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.markdown(
+            '<div class="metric-band"><strong>Offline local core</strong><span>Streamlit calls backend Python functions directly.</span></div>',
+            unsafe_allow_html=True,
+        )
+    with col2:
+        st.markdown(
+            '<div class="metric-band"><strong>Upload-ready</strong><span>CSV, XLSX, and TXT records are stored in SQLite.</span></div>',
+            unsafe_allow_html=True,
+        )
+    with col3:
+        st.markdown(
+            '<div class="metric-band"><strong>Safe SQL</strong><span>Only SELECT queries are allowed.</span></div>',
+            unsafe_allow_html=True,
+        )
 
     st.divider()
+    upload_data_section()
+    st.divider()
+    query_section()
+    st.divider()
+    history_section()
 
-    st.caption(
-        "VoxSQL Phase 2 Frontend | Member 1 | Streamlit UI | Offline-first | CPU-first"
-    )
+    st.caption("Core logic runs locally. SQLite is local. SQL generation is rule-based and CPU-only.")
 
 
 if __name__ == "__main__":

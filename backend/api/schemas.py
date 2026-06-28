@@ -2,8 +2,9 @@
 Pydantic request/response schemas.
 """
 
+from typing import Any, Dict, List
+
 from pydantic import BaseModel
-from typing import Any
 
 
 class TextQueryRequest(BaseModel):
@@ -13,7 +14,7 @@ class TextQueryRequest(BaseModel):
 class TextQueryResponse(BaseModel):
     question: str
     sql: str
-    results: list[dict[str, Any]]
+    results: List[Dict[str, Any]]
 
 
 class HealthResponse(BaseModel):

@@ -21,92 +21,62 @@ def generate_sql(question: str) -> str:
     if cached:
         return cached
 
+    original_question = question
     question = question.lower().strip()
 
-    sql = "SELECT * FROM students;"
+    table_name = "uploaded_data"
+    conditions = []
+    sql = f"SELECT * FROM {table_name};"
 
-    # Show all students
-    if "all students" in question:
-        sql = "SELECT * FROM students;"
+    section_match = re.search(r"\bsection\s+([a-z0-9]+)\b", question)
+    if section_match:
+        conditions.append(f"LOWER(section) = '{section_match.group(1).lower()}'")
 
-    # Count students
-    elif "count" in question:
-        sql = "SELECT COUNT(*) AS total_students FROM students;"
+    marks_match = re.search(
+        r"\bmarks?\s+(?:above|greater than|more than|over)\s+(\d+(?:\.\d+)?)\b",
+        question,
+    )
+    if marks_match:
+        conditions.append(f"marks > {marks_match.group(1)}")
 
-    # Average marks
-    elif "average" in question:
-        sql = "SELECT AVG(marks) AS average_marks FROM students;"
-
-    # Highest marks
-    elif "highest" in question:
-        sql = """
-        SELECT *
-        FROM students
-        ORDER BY marks DESC
-        LIMIT 1;
-        """
-
-    # Lowest marks
-    elif "lowest" in question:
-        sql = """
-        SELECT *
-        FROM students
-        ORDER BY marks ASC
-        LIMIT 1;
-        """
-
-    # Top N students
-    elif "top" in question:
-
-        match = re.search(r"top\s+(\d+)", question)
-
-        limit = match.group(1) if match else "5"
-
-        sql = f"""
-        SELECT *
-        FROM students
-        ORDER BY marks DESC
-        LIMIT {limit};
-        """
-
-    # Students from city
+    known_cities = [
+        "hyderabad",
+        "bangalore",
+        "bengaluru",
+        "chennai",
+        "delhi",
+        "mumbai",
+        "pune",
+    ]
+    city_match = re.search(r"\bfrom\s+([a-z ]+?)(?:\s+with|\s+where|$)", question)
+    city = city_match.group(1).strip() if city_match else ""
+    if city in known_cities:
+        if city == "bengaluru":
+            city = "bangalore"
+        conditions.append(f"LOWER(city) = '{city}'")
     else:
-
-        cities = [
-            "hyderabad",
-            "bangalore",
-            "chennai",
-            "delhi",
-            "mumbai",
-            "pune",
-        ]
-
-        for city in cities:
-
-            if city in question:
-
-                sql = (
-                    "SELECT * FROM students "
-                    f"WHERE LOWER(city)='{city}';"
-                )
-
+        for known_city in known_cities:
+            if known_city in question:
+                city_value = "bangalore" if known_city == "bengaluru" else known_city
+                conditions.append(f"LOWER(city) = '{city_value}'")
                 break
 
-        match = re.search(
-            r"marks\s+(above|greater than)\s+(\d+)",
-            question,
-        )
+    if conditions:
+        sql = f"SELECT * FROM {table_name} WHERE {' AND '.join(conditions)};"
+    elif "count" in question:
+        sql = f"SELECT COUNT(*) AS total_students FROM {table_name};"
+    elif "average" in question:
+        sql = f"SELECT AVG(marks) AS average_marks FROM {table_name};"
+    elif "highest" in question:
+        sql = f"SELECT * FROM {table_name} ORDER BY marks DESC LIMIT 1;"
+    elif "lowest" in question:
+        sql = f"SELECT * FROM {table_name} ORDER BY marks ASC LIMIT 1;"
+    elif "top" in question:
+        match = re.search(r"top\s+(\d+)", question)
+        limit = match.group(1) if match else "5"
+        sql = f"SELECT * FROM {table_name} ORDER BY marks DESC LIMIT {limit};"
 
-        if match:
-
-            marks = match.group(2)
-
-            sql = (
-                "SELECT * FROM students "
-                f"WHERE marks>{marks};"
-            )
-
-    set_cached_query(question, sql)
+    set_cached_query(original_question, sql)
 
     return sql
 
@@ -114,13 +84,7 @@ def generate_sql(question: str) -> str:
 if __name__ == "__main__":
 
     print(generate_sql("show all students"))
-
-    print(generate_sql("students in Hyderabad"))
-
-    print(generate_sql("top 3 students"))
-
-    print(generate_sql("average marks"))
-
-    print(generate_sql("highest marks"))
-
-    print(generate_sql("marks above 80"))
+    print(generate_sql("show students from section A"))
+    print(generate_sql("show students from section B with marks above 75"))
+    print(generate_sql("show students from Hyderabad"))
+    print(generate_sql("show students with marks above 90"))
