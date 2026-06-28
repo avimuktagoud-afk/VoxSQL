@@ -1,0 +1,28 @@
+# macOS files
+.DS_Store
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Streamlit local config
+.streamlit/secrets.toml
+
+# Logs
+*.log
+
+# Local model files
+models/
+*.gguf
+*.bin
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
