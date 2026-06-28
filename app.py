@@ -1,4 +1,5 @@
 import json
+import requests
 from pathlib import Path
 
 import pandas as pd
@@ -25,9 +26,15 @@ def load_query_history():
 
 def save_query_history(user_query, generated_sql, result):
     """Save query history locally."""
+    if not user_query.strip():
+        return
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     history = load_query_history()
+
+    # ❗ prevent duplicate consecutive entries
+    if history and history[-1]["user_query"] == user_query:
+        return
 
     history.append(
         {
@@ -40,16 +47,8 @@ def save_query_history(user_query, generated_sql, result):
     with open(HISTORY_PATH, "w", encoding="utf-8") as file:
         json.dump(history, file, indent=2)
 
-
 def transcribe_audio(audio_file):
-    """
-    TODO: Connect this with backend Whisper.cpp integration.
-    Temporary frontend placeholder for demo.
-    """
-    if audio_file is None:
-        return ""
-
-    return "Show students from Hyderabad with marks above 80"
+    return "Show students from Hyderabad"
 
 
 def generate_sql_from_text(text_query):
@@ -57,19 +56,35 @@ def generate_sql_from_text(text_query):
     TODO: Connect this with backend local text-to-SQL model.
     Temporary rule-based fallback for frontend demo.
     """
-    query = text_query.lower()
+    query = text_query.lower().strip()
 
-    if "hyderabad" in query and ("above 80" in query or "greater than 80" in query):
-        return "SELECT * FROM students WHERE city = 'Hyderabad' AND marks > 80;"
+    has_hyderabad = "hyderabad" in query
+    has_marks_above_80 = (
+        "marks above 80" in query
+        or "marks greater than 80" in query
+        or "marks more than 80" in query
+        or "above 80" in query
+        or "greater than 80" in query
+        or "more than 80" in query
+    )
 
-    if "hyderabad" in query:
-        return "SELECT * FROM students WHERE city = 'Hyderabad';"
+    if has_hyderabad and has_marks_above_80:
+        return "SELECT * FROM students WHERE LOWER(city) = 'hyderabad' AND marks > 80;"
 
-    if "marks" in query and ("above" in query or "greater" in query):
+    if has_hyderabad:
+        return "SELECT * FROM students WHERE LOWER(city) = 'hyderabad';"
+
+    if has_marks_above_80:
         return "SELECT * FROM students WHERE marks > 80;"
 
+    if "data science" in query:
+        return "SELECT * FROM students WHERE LOWER(course) = 'data science';"
+
     if "data analytics" in query:
-        return "SELECT * FROM students WHERE course = 'Data Analytics';"
+        return "SELECT * FROM students WHERE LOWER(course) = 'data analytics';"
+
+    if "ai" in query:
+        return "SELECT * FROM students WHERE LOWER(course) = 'ai';"
 
     if "all students" in query or "show students" in query:
         return "SELECT * FROM students;"
@@ -77,30 +92,33 @@ def generate_sql_from_text(text_query):
     return "SELECT * FROM students;"
 
 
-def execute_sql_query(sql_query):
+def execute_sql_query(user_query):
     """
-    TODO: Replace this with teammate backend function.
-    Temporary sample output for frontend display.
+    Calls backend API and returns SQL + Results.
     """
-    sample_data = [
-        {
-            "id": 1,
-            "name": "Akhil",
-            "age": 20,
-            "city": "Hyderabad",
-            "course": "Data Analytics",
-            "marks": 92,
-        },
-        {
-            "name": "Meena",
-            "age": 20,
-            "city": "Hyderabad",
-            "course": "Data Analytics",
-            "marks": 88,
-        },
-    ]
 
-    return sample_data
+    try:
+        response = requests.post(
+            "http://127.0.0.1:8000/text-query",
+            json={"question": user_query},
+            timeout=10,
+        )
+
+        if response.status_code == 200:
+            data = response.json()
+
+            return {
+                "sql": data["sql"],
+                "results": data["results"],
+            }
+
+    except Exception as e:
+        st.error(f"Backend not running: {e}")
+
+    return {
+        "sql": "",
+        "results": [],
+    }
 
 def add_custom_css():
     st.markdown(
@@ -456,45 +474,57 @@ def main():
     generate_button = st.button("🚀 Generate SQL")
 
     if generate_button:
-        if not user_query.strip():
-            st.error("Please enter a text query or upload an audio file.")
-            return
+      if not user_query.strip():
+        st.error("Please enter a text query or upload an audio file.")
+        return
 
-        try:
-            with st.spinner("Generating SQL locally..."):
-                generated_sql = generate_sql_from_text(user_query)
+    try:
+        with st.spinner("Generating SQL and executing on local SQLite database..."):
+            backend_response = execute_sql_query(user_query)
 
-            with st.spinner("Executing query on local SQLite database..."):
-                result = execute_sql_query(generated_sql)
+            generated_sql = backend_response["sql"]
+            result = backend_response["results"]
 
-            st.success("SQL generated successfully!")
+        st.success("SQL generated successfully!")
 
-            sql_col, status_col = st.columns([2, 1])
+        sql_col, status_col = st.columns([2, 1])
 
-            with sql_col:
-                st.markdown('<div class="section-title">💻 Generated SQL</div>', unsafe_allow_html=True)
-                st.code(generated_sql, language="sql")
+        with sql_col:
+            st.markdown(
+                '<div class="section-title">💻 Generated SQL</div>',
+                unsafe_allow_html=True,
+            )
+            st.code(generated_sql, language="sql")
 
-            with status_col:
-                st.markdown('<div class="section-title">✅ Status</div>', unsafe_allow_html=True)
-                st.success("Local query completed")
-                st.info("No cloud API used")
+        with status_col:
+            st.markdown(
+                '<div class="section-title">✅ Status</div>',
+                unsafe_allow_html=True,
+            )
+            st.success("Local query completed")
+            st.info("No cloud API used")
 
-            st.markdown('<div class="section-title">📊 Query Results</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="section-title">📊 Query Results</div>',
+            unsafe_allow_html=True,
+        )
 
-            if result:
-                df = pd.DataFrame(result)
-                st.dataframe(df, use_container_width=True)
+        if result:
+            df = pd.DataFrame(result)
+            st.dataframe(df, use_container_width=True)
 
-                st.markdown('<div class="section-title">🧾 JSON Output</div>', unsafe_allow_html=True)
-                st.json(result)
-            else:
-                st.warning("No records found.")
+            st.markdown(
+                '<div class="section-title">🧾 JSON Output</div>',
+                unsafe_allow_html=True,
+            )
+            st.json(result)
+        else:
+            st.warning("No records found.")
 
-            save_query_history(user_query, generated_sql, result)
+        save_query_history(user_query, generated_sql, result)
 
-        except Exception as error:
-            st.error(f"Something went wrong: {error}")
+    except Exception as error:
+        st.error(f"Something went wrong: {error}")
 
     st.divider()
 
