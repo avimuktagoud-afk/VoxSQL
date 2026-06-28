@@ -2,9 +2,11 @@
 
 ## Offline Voice-to-SQL Database Assistant
 
-VoxSQL is an **offline-first, CPU-optimized AI application** that converts natural voice commands into SQL queries and retrieves structured data from a local SQLite database.
+VoxSQL is an **offline-first, CPU-optimized AI application** that converts natural voice or text commands into SQL queries and retrieves structured data from a local SQLite database.
 
 This project is built for the **Local AI CPU-First Hackathon**, where the goal is to prove that useful AI applications can run locally on normal laptops without GPUs, cloud APIs, or a constant internet connection.
+
+VoxSQL is deployed as a simple local web application using **Streamlit**.
 
 ---
 
@@ -20,17 +22,17 @@ Most AI database assistants depend on cloud APIs, which creates problems such as
 * Dependency on cloud GPUs
 * Not suitable for confidential local records
 
-VoxSQL solves this problem by allowing users to speak naturally and query a local database completely offline.
+VoxSQL solves this problem by allowing users to speak or type naturally and query a local database completely offline.
 
 ---
 
 ## Project Idea
 
-The user speaks a question such as:
+The user gives a command such as:
 
 > Show all students from Hyderabad with marks above 80
 
-VoxSQL converts the voice input into text, transforms the text into SQL, runs the SQL query on a local SQLite database, and displays the structured result.
+VoxSQL converts the input into SQL, runs the SQL query on a local SQLite database, and displays the structured result in a Streamlit web interface.
 
 ---
 
@@ -38,11 +40,11 @@ VoxSQL converts the voice input into text, transforms the text into SQL, runs th
 
 To build an offline AI assistant that can:
 
-1. Accept voice input
+1. Accept voice or text input
 2. Convert speech to text locally
 3. Generate SQL from natural language locally
 4. Execute SQL on a local SQLite database
-5. Display structured results
+5. Display structured results in Streamlit
 6. Work without internet
 7. Run only on CPU
 
@@ -51,7 +53,9 @@ To build an offline AI assistant that can:
 ## App Flow
 
 ```text
-User Voice Input
+User Voice/Text Input
+        ↓
+Streamlit Web Interface
         ↓
 Offline Speech-to-Text
         ↓
@@ -63,7 +67,7 @@ SQL Query Generation
         ↓
 SQLite Database Execution
         ↓
-Structured Result Output
+Structured Result Output in Streamlit
 ```
 
 ---
@@ -72,7 +76,7 @@ Structured Result Output
 
 ### 1. Ingestion
 
-The application accepts **voice input** from the user.
+The application accepts **voice input** or **text input** from the user.
 
 Example:
 
@@ -84,7 +88,7 @@ Show all students from Hyderabad with marks above 80
 
 ### 2. Processing
 
-The recorded voice is converted into text using an offline speech-to-text model.
+If the user gives voice input, the recorded audio is converted into text using an offline speech-to-text model.
 
 Planned runtime:
 
@@ -98,7 +102,7 @@ Whisper.cpp is selected because it supports CPU-based offline transcription.
 
 ### 3. Transformation
 
-The transcribed text is passed to a local small language model.
+The transcribed text or typed text is passed to a local small language model.
 
 Planned runtime:
 
@@ -134,7 +138,7 @@ No cloud database is used.
 
 ### 5. Output
 
-The result is displayed in structured format.
+The result is displayed in the Streamlit interface in structured format.
 
 Example:
 
@@ -154,10 +158,12 @@ Example:
 ## Key Features
 
 * Offline voice input
+* Text input support
 * CPU-only AI inference
 * Voice-to-text conversion
 * Natural language to SQL generation
 * SQLite local database
+* Streamlit web interface
 * Structured table output
 * Query history
 * Error handling
@@ -169,16 +175,17 @@ Example:
 
 ## Tech Stack
 
-### Frontend
+### Web App / Deployment
 
-* React
-* Tailwind CSS
-* Browser microphone recording
+* Streamlit
+* Local browser-based interface
+* Voice/text input screen
+* SQL and results dashboard
 
-### Backend
+### Backend Logic
 
 * Python
-* FastAPI
+* Local processing pipeline
 
 ### AI / ML
 
@@ -201,15 +208,16 @@ Example:
 
 VoxSQL follows the hackathon offline-first rules.
 
-| Requirement            | Status  |
-| ---------------------- | ------- |
-| Works without internet | Yes     |
-| No external APIs       | Yes     |
-| Local inference        | Yes     |
-| CPU-only processing    | Yes     |
-| Local database         | Yes     |
-| Graceful failure       | Planned |
-| Local caching          | Planned |
+| Requirement               | Status  |
+| ------------------------- | ------- |
+| Works without internet    | Yes     |
+| No external APIs          | Yes     |
+| Local inference           | Yes     |
+| CPU-only processing       | Yes     |
+| Local database            | Yes     |
+| Streamlit local interface | Yes     |
+| Graceful failure          | Planned |
+| Local caching             | Planned |
 
 ---
 
@@ -223,6 +231,7 @@ Planned CPU runtimes:
 Whisper.cpp
 llama.cpp
 SQLite
+Streamlit
 ```
 
 No CUDA, GPU, or cloud inference will be used.
@@ -261,7 +270,7 @@ VALUES
 
 ## Example Usage
 
-### Voice Command
+### User Command
 
 ```text
 Show students from Hyderabad with marks greater than 80
@@ -292,26 +301,34 @@ AND marks > 80;
 
 ---
 
+## Streamlit Interface
+
+The Streamlit app provides:
+
+* Input box for natural language query
+* Optional voice input upload/recording
+* Display of transcribed text
+* Display of generated SQL query
+* Table view of SQLite results
+* JSON view of output
+* Query history
+* Error messages for failed queries
+
+---
+
 ## Project Structure
 
 ```text
 voxsql/
 │
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
+├── app.py
 │
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── database.py
-│   │   ├── speech.py
-│   │   ├── sql_generator.py
-│   │   └── utils.py
-│   │
-│   ├── tests/
-│   └── requirements.txt
+├── src/
+│   ├── database.py
+│   ├── speech.py
+│   ├── sql_generator.py
+│   ├── query_executor.py
+│   └── utils.py
 │
 ├── models/
 │   ├── whisper/
@@ -323,10 +340,16 @@ voxsql/
 ├── logs/
 │   └── query_history.json
 │
-├── docs/
+├── .specify/
+│   ├── memory.md
+│   ├── templates.md
 │   └── spec.md
 │
+├── tests/
+│   └── test_queries.py
+│
 ├── README.md
+├── requirements.txt
 ├── LICENSE
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
@@ -335,71 +358,63 @@ voxsql/
 
 ---
 
-## API Endpoints
+## Local Setup
 
-### Health Check
+### 1. Clone the Repository
 
-```http
-GET /health
+```bash
+git clone <repo-url>
+cd voxsql
 ```
 
-Response:
+### 2. Create Virtual Environment
 
-```json
-{
-  "status": "ok",
-  "offline_ready": true
-}
+```bash
+python -m venv .venv
 ```
+
+### 3. Activate Virtual Environment
+
+For macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+For Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### 4. Install Requirements
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the Streamlit App
+
+```bash
+streamlit run app.py
+```
+
+The app will open in the browser locally.
 
 ---
 
-### Voice Query
+## Requirements
 
-```http
-POST /voice-query
+Example `requirements.txt`:
+
+```txt
+streamlit
+pandas
+sqlite3
+python-dotenv
 ```
 
-Input:
-
-```text
-Audio file
-```
-
-Output:
-
-```json
-{
-  "transcription": "Show students from Hyderabad",
-  "sql": "SELECT * FROM students WHERE city = 'Hyderabad';",
-  "result": []
-}
-```
-
----
-
-### Text Query
-
-```http
-POST /text-query
-```
-
-Input:
-
-```json
-{
-  "query": "Show students with marks above 80"
-}
-```
-
-Output:
-
-```json
-{
-  "sql": "SELECT * FROM students WHERE marks > 80;",
-  "result": []
-}
-```
+Note: `sqlite3` is included with Python by default, but it is listed here to show that SQLite is part of the project stack.
 
 ---
 
@@ -407,14 +422,15 @@ Output:
 
 VoxSQL handles common failures gracefully.
 
-| Error                 | Handling                                 |
-| --------------------- | ---------------------------------------- |
-| Unclear voice input   | Ask user to repeat                       |
-| Invalid SQL generated | Show safe error message                  |
-| Database not found    | Show local DB missing warning            |
-| Model not loaded      | Show model loading error                 |
-| Slow inference        | Cache request and show processing status |
-| No result found       | Display empty result message             |
+| Error                   | Handling                                  |
+| ----------------------- | ----------------------------------------- |
+| Unclear voice input     | Ask user to repeat or type query manually |
+| Invalid SQL generated   | Show safe error message                   |
+| Database not found      | Show local DB missing warning             |
+| Model not loaded        | Show model loading error                  |
+| Slow inference          | Cache request and show processing status  |
+| No result found         | Display empty result message              |
+| Streamlit input missing | Ask user to enter or upload input         |
 
 ---
 
@@ -437,7 +453,7 @@ This project will be evaluated based on:
 
 ### 1. Model Performance
 
-Accuracy of converting voice commands into correct SQL queries.
+Accuracy of converting voice or text commands into correct SQL queries.
 
 ### 2. Resource Efficiency
 
@@ -476,12 +492,12 @@ Phase 1 includes:
 
 ## Work Division Plan
 
-Our team has two members. The work is divided clearly between planning, documentation, frontend, backend, AI integration, testing, and final demo preparation.
+Our team has two members. The work is divided clearly between planning, documentation, Streamlit interface, AI integration, database setup, testing, and final demo preparation.
 
 | Team Member | Phase 1 Responsibility                                             | Phase 2 Responsibility                                                             | Phase 3 Responsibility                                                     |
 | ----------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Member 1    | README.md, problem statement, project idea, workflow documentation | Frontend UI, microphone input, result display, query history                       | Documentation update, offline demo testing, final presentation explanation |
-| Member 2    | Spec kit, technical architecture, database schema, AI workflow     | FastAPI backend, SQLite database, Whisper.cpp integration, SQL generation pipeline | CI checks, linting, security scan, repo audit                              |
+| Member 1    | README.md, problem statement, project idea, workflow documentation | Streamlit UI, input screen, result display, query history                          | Documentation update, offline demo testing, final presentation explanation |
+| Member 2    | Spec kit, technical architecture, database schema, AI workflow     | SQLite database, Whisper.cpp integration, SQL generation pipeline, query execution | CI checks, linting, security scan, repo audit                              |
 
 ---
 
@@ -497,14 +513,14 @@ Our team has two members. The work is divided clearly between planning, document
 | Define technical architecture                 | Member 2     | 30 minutes | Before 10 AM |
 | Define SQLite database schema                 | Member 2     | 30 minutes | Before 10 AM |
 | Create work division plan                     | Both Members | 30 minutes | Before 10 AM |
-| Setup FastAPI backend                         | Member 2     | 2 hours    | Phase 2      |
-| Setup React frontend                          | Member 1     | 2 hours    | Phase 2      |
-| Add voice recording UI                        | Member 1     | 2 hours    | Phase 2      |
+| Setup Streamlit app                           | Member 1     | 2 hours    | Phase 2      |
+| Add text input interface                      | Member 1     | 1 hour     | Phase 2      |
+| Add voice input upload/record option          | Member 1     | 2 hours    | Phase 2      |
+| Setup SQLite database                         | Member 2     | 2 hours    | Phase 2      |
 | Integrate Whisper.cpp for speech-to-text      | Member 2     | 3 hours    | Phase 2      |
 | Build text-to-SQL conversion pipeline         | Member 2     | 3 hours    | Phase 2      |
-| Connect frontend with backend                 | Both Members | 2 hours    | Phase 2      |
 | Add SQLite query execution                    | Member 2     | 2 hours    | Phase 2      |
-| Display query results in UI                   | Member 1     | 1 hour     | Phase 2      |
+| Display query results in Streamlit            | Member 1     | 1 hour     | Phase 2      |
 | Add error handling and caching                | Both Members | 2 hours    | Phase 2      |
 | Add README, LICENSE, CONTRIBUTING, CHANGELOG  | Member 1     | 1 hour     | Phase 3      |
 | Add formatting, linting, and type checks      | Member 2     | 1 hour     | Phase 3      |
@@ -517,6 +533,7 @@ Our team has two members. The work is divided clearly between planning, document
 
 Before lunch break, the MVP should demonstrate:
 
+* Streamlit web interface
 * Voice input or text input
 * Local transcription
 * SQL generation
@@ -564,12 +581,13 @@ GNU Affero General Public License v3.0
 The final demo must show:
 
 1. Wi-Fi turned off
-2. Local voice input
-3. Local transcription
-4. Local SQL generation
-5. Local SQLite query execution
-6. Structured output displayed
-7. No cloud calls or external APIs
+2. Streamlit app running locally
+3. Local voice or text input
+4. Local transcription if voice input is used
+5. Local SQL generation
+6. Local SQLite query execution
+7. Structured output displayed in Streamlit
+8. No cloud calls or external APIs
 
 ---
 
@@ -593,6 +611,12 @@ Project Type:
 Offline Voice-to-SQL Database Assistant
 ```
 
+Deployment / Interface:
+
+```text
+Streamlit local web app
+```
+
 Team Size:
 
 ```text
@@ -610,4 +634,4 @@ Member 2: Spec Kit
 
 ## Conclusion
 
-VoxSQL proves that useful AI can run locally on normal laptops using CPU-first tools. It makes database access easier by allowing users to ask questions through voice and receive structured results from a local database without internet access.
+VoxSQL proves that useful AI can run locally on normal laptops using CPU-first tools. It makes database access easier by allowing users to ask questions through voice or text and receive structured results from a local SQLite database without internet access.
