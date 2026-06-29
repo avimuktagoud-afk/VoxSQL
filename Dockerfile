@@ -4,15 +4,17 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PORT=7860
+ENV PORT=8501
 
-COPY backend/requirements.txt ./backend/requirements.txt
+COPY requirements.txt requirements.txt
+COPY backend/requirements.txt backend/requirements.txt
 
-RUN pip install --no-cache-dir --upgrade pip `
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir -r backend/requirements.txt
 
 COPY . .
 
-EXPOSE 7860
+EXPOSE 8501
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
