@@ -1,111 +1,92 @@
 """
-API Routes for VoxSQL.
+API routes for VoxSQL.
 """
+
+from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from backend.api.schemas import (
+    HealthResponse,
     TextQueryRequest,
     TextQueryResponse,
-    HealthResponse,
 )
-
-from backend.services.sql_generator import generate_sql
-from backend.services.query_executor import execute_query
-from backend.services.history import save_query_history
+from backend.database.db import initialize_database
 from backend.services.data_loader import (
     get_table_columns,
     parse_uploaded_file,
     save_dataframe_to_uploaded_data,
 )
+from backend.services.history import save_query_history
+from backend.services.query_executor import execute_query
+from backend.services.sql_generator import generate_sql
 from backend.services.whisper_service import transcribe_audio
-from backend.database.db import initialize_database
 
 router = APIRouter()
 
 
-@router.get(
-    "/health",
-    response_model=HealthResponse,
-)
-def health():
+@router.get("/health", response_model=HealthResponse)
+def health_check() -> HealthResponse:
     initialize_database()
+    return HealthResponse(status="ok", database="connected")
 
-    return HealthResponse(
-        status="healthy",
-        database="connected",
-    )
+@router.get("/columns")
+def columns() -> dict[str, list[str]]:
+    return {"columns": get_table_columns()}
 
 
-@router.post(
-    "/query",
-    response_model=TextQueryResponse,
-)
-def text_query(request: TextQueryRequest):
-
+@router.post("/query/text", response_model=TextQueryResponse)
+def text_query(request: TextQueryRequest) -> TextQueryResponse:
     try:
-
-        sql = generate_sql(request.question)
-
-        result = execute_query(
-            request.question,
-            sql,
-        )
-        save_query_history(request.question, sql, result)
+        generated_sql = generate_sql(request.question)
+        results = execute_query(request.question, generated_sql)
+        save_query_history(request.question, generated_sql, results)
 
         return TextQueryResponse(
             question=request.question,
-            sql=sql,
-            results=result,
+            sql=generated_sql,
+            results=results,
         )
-
     except Exception as e:
-
         raise HTTPException(
             status_code=400,
             detail=str(e),
-        )
-
-
-@router.post(
-    "/text-query",
-    response_model=TextQueryResponse,
-)
-def legacy_text_query(request: TextQueryRequest):
-    return text_query(request)
+        ) from e
 
 
 @router.post("/upload")
-def upload_file(file: UploadFile = File(...)):
+def upload_file(file: Annotated[UploadFile, File(...)]) -> dict[str, object]:
     try:
         df = parse_uploaded_file(file.file, file.filename or "")
         save_dataframe_to_uploaded_data(df)
+
         return {
+            "message": "File uploaded successfully",
             "rows": len(df),
-            "columns": get_table_columns(),
-            "preview": df.head(10).to_dict(orient="records"),
+            "columns": list(df.columns),
         }
     except Exception as e:
         raise HTTPException(
             status_code=400,
             detail=str(e),
+        ) from e
+
+
+@router.post("/query/voice", response_model=TextQueryResponse)
+def voice_query(file: Annotated[UploadFile, File(...)]) -> TextQueryResponse:
+    try:
+        transcribed_text = transcribe_audio(file.file)
+        generated_sql = generate_sql(transcribed_text)
+        results = execute_query(transcribed_text, generated_sql)
+        save_query_history(transcribed_text, generated_sql, results)
+
+        return TextQueryResponse(
+            question=transcribed_text,
+            sql=generated_sql,
+            results=results,
         )
-
-
-@router.post("/voice-query")
-def voice_query():
-
-    question = transcribe_audio("sample.wav")
-
-    sql = generate_sql(question)
-
-    result = execute_query(
-        question,
-        sql,
-    )
-
-    return {
-        "question": question,
-        "sql": sql,
-        "results": result,
-    }
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e),
+        ) from e

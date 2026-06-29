@@ -15,7 +15,7 @@ def normalize_column_name(column: object) -> str:
 
 def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = df.copy()
-    seen = {}
+    seen: dict[str, int] = {}
     columns: List[str] = []
 
     for column in cleaned.columns:
@@ -61,7 +61,12 @@ def parse_uploaded_file(file: BinaryIO, filename: str) -> pd.DataFrame:
     elif suffix == "txt":
         text = raw.decode("utf-8", errors="replace")
         first_line = text.strip().splitlines()[0] if text.strip() else ""
-        looks_like_key_value = (":" in text or "=" in text) and "," not in first_line and "\t" not in first_line
+        looks_like_key_value = (
+            (":" in text or "=" in text)
+            and "," not in first_line
+            and "\t" not in first_line
+        )
+
         if looks_like_key_value:
             df = parse_text_records(text)
         else:

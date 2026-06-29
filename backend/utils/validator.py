@@ -6,7 +6,6 @@ Ensures only safe SELECT queries are executed.
 
 import re
 
-
 FORBIDDEN_KEYWORDS = [
     "DROP",
     "DELETE",

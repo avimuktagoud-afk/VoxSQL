@@ -1,24 +1,15 @@
-"""
-Simple in-memory cache for generated SQL queries.
-"""
+from typing import Optional
 
-cache = {}
+query_cache: dict[str, str] = {}
 
 
-def get_cached_query(question: str):
-    """
-    Return cached SQL query if available.
-    """
-    return cache.get(question.lower())
+def get_cached_query(user_query: str) -> Optional[str]:
+    return query_cache.get(user_query)
 
 
-def set_cached_query(question: str, sql: str):
-    """
-    Store SQL query in cache.
-    """
-    cache[question.lower()] = sql
+def set_cached_query(user_query: str, generated_sql: str) -> None:
+    query_cache[user_query] = generated_sql
 
 
-if __name__ == "__main__":
-    set_cached_query("show all students", "SELECT * FROM students;")
-    print(get_cached_query("show all students"))
+def clear_cache() -> None:
+    query_cache.clear()

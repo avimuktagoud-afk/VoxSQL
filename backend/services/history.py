@@ -16,7 +16,11 @@ def load_query_history() -> List[Dict[str, Any]]:
         return []
 
 
-def save_query_history(user_query: str, generated_sql: str, result: List[Dict[str, Any]]) -> None:
+def save_query_history(
+    user_query: str,
+    generated_sql: str,
+    result: List[Dict[str, Any]],
+) -> None:
     if not user_query.strip():
         return
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 BASE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BASE_DIR.parent if BASE_DIR.name == "backend" else BASE_DIR
 DATABASE_DIR = ROOT_DIR / "database"

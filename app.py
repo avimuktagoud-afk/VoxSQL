@@ -107,7 +107,8 @@ def upload_data_section():
     if uploaded_file is None:
         columns = get_table_columns()
         st.info("Using the local demo table until you upload your own data.")
-        st.write("Detected columns:", ", ".join(columns) if columns else "No table found")
+        detected_columns = ", ".join(columns) if columns else "No table found"
+        st.write("Detected columns:", detected_columns)
         return
 
     try:
@@ -230,7 +231,10 @@ def main():
         """
         <div class="hero">
             <h1>VoxSQL</h1>
-            <p>Local student-data uploads, rule-based text-to-SQL, and SQLite results without cloud AI APIs.</p>
+            <p>
+                Local student-data uploads, rule-based text-to-SQL,
+                and SQLite results without cloud AI APIs.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -239,17 +243,34 @@ def main():
     col1, col2, col3 = st.columns(3)
     with col1:
         st.markdown(
-            '<div class="metric-band"><strong>Offline local core</strong><span>Streamlit calls backend Python functions directly.</span></div>',
+            """
+            <div class="metric-band">
+                <strong>Offline local core</strong>
+                <span>Streamlit calls backend Python functions directly.</span>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
+
     with col2:
         st.markdown(
-            '<div class="metric-band"><strong>Upload-ready</strong><span>CSV, XLSX, and TXT records are stored in SQLite.</span></div>',
+            """
+            <div class="metric-band">
+                <strong>Upload-ready</strong>
+                <span>CSV, XLSX, and TXT records are stored in SQLite.</span>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
+
     with col3:
         st.markdown(
-            '<div class="metric-band"><strong>Safe SQL</strong><span>Only SELECT queries are allowed.</span></div>',
+            """
+            <div class="metric-band">
+                <strong>Safe SQL</strong>
+                <span>Only SELECT queries are allowed.</span>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
@@ -260,7 +281,10 @@ def main():
     st.divider()
     history_section()
 
-    st.caption("Core logic runs locally. SQLite is local. SQL generation is rule-based and CPU-only.")
+    st.caption(
+        "Core logic runs locally. SQLite is local. "
+        "SQL generation is rule-based and CPU-only."
+    )
 
 
 if __name__ == "__main__":

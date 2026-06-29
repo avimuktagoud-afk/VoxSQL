@@ -1,0 +1,46 @@
+stages:
+  - lint
+  - typecheck
+  - security
+  - test
+
+python_lint:
+  stage: lint
+  image: python:3.11
+  before_script:
+    - pip install -r backend/requirements.txt
+  script:
+    - ruff check .
+
+python_typecheck:
+  stage: typecheck
+  image: python:3.11
+  before_script:
+    - pip install -r backend/requirements.txt
+  script:
+    - mypy backend --ignore-missing-imports
+
+secret_scan:
+  stage: security
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source .
+
+dependency_audit:
+  stage: security
+  image: python:3.11
+  before_script:
+    - pip install -r backend/requirements.txt
+    - pip install pip-audit
+  script:
+    - pip-audit
+
+python_tests:
+  stage: test
+  image: python:3.11
+  before_script:
+    - pip install -r backend/requirements.txt
+  script:
+    - pytest --cov=backend --cov-report=term-missing
