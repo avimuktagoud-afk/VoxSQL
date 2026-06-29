@@ -1,177 +1,22 @@
 [
   {
-    "user_query": "Show students from Hyderabad",
-    "generated_sql": "",
-    "result": []
-  },
-  {
-    "timestamp": "2026-06-28 16:11:54",
-    "user_query": "show students from section A",
-    "generated_sql": "SELECT * FROM uploaded_data WHERE LOWER(section) = 'a';",
-    "result": [
-      {
-        "name": "Akhil",
-        "age": 20,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 92
-      },
-      {
-        "name": "Rahul",
-        "age": 22,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "ECE",
-        "marks": 75
-      },
-      {
-        "name": "Ravi",
-        "age": 21,
-        "city": "Mumbai",
-        "section": "A",
-        "course": "AI",
-        "marks": 81
-      },
-      {
-        "name": "Kiran",
-        "age": 20,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 78
-      }
-    ]
-  },
-  {
-    "timestamp": "2026-06-28 16:12:22",
     "user_query": "show students from hyderabad",
-    "generated_sql": "SELECT * FROM uploaded_data WHERE LOWER(city) = 'hyderabad';",
+    "generated_sql": "SELECT * FROM students WHERE city = 'Hyderabad';",
     "result": [
       {
+        "id": 1,
         "name": "Akhil",
         "age": 20,
         "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
+        "course": "Data Analytics",
         "marks": 92
-      },
-      {
-        "name": "Rahul",
-        "age": 22,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "ECE",
-        "marks": 75
-      },
-      {
-        "name": "Kiran",
-        "age": 20,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 78
-      }
-    ]
-  },
-  {
-    "timestamp": "2026-06-28 16:23:00",
-    "user_query": "show students from section B with marks above 60",
-    "generated_sql": "SELECT * FROM uploaded_data WHERE LOWER(section) = 'b' AND marks > 60;",
-    "result": [
-      {
-        "name": "Sneha",
-        "age": 21,
-        "city": "Bangalore",
-        "section": "B",
-        "course": "CSE",
-        "marks": 88
       },
       {
         "name": "Meena",
         "age": 20,
-        "city": "Chennai",
-        "section": "B",
-        "course": "Data Science",
-        "marks": 95
-      },
-      {
-        "name": "Anjali",
-        "age": 22,
-        "city": "Delhi",
-        "section": "B",
-        "course": "IT",
-        "marks": 89
-      },
-      {
-        "name": "Priya",
-        "age": 21,
-        "city": "Pune",
-        "section": "B",
-        "course": "CSE",
-        "marks": 84
-      }
-    ]
-  },
-  {
-    "timestamp": "2026-06-28 16:37:01",
-    "user_query": "show students from Hyderabad",
-    "generated_sql": "SELECT * FROM uploaded_data WHERE LOWER(city) = 'hyderabad';",
-    "result": [
-      {
-        "name": "Akhil",
-        "age": 20,
         "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 92
-      },
-      {
-        "name": "Rahul",
-        "age": 22,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "ECE",
-        "marks": 75
-      },
-      {
-        "name": "Kiran",
-        "age": 20,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 78
-      }
-    ]
-  },
-  {
-    "timestamp": "2026-06-28 16:42:25",
-    "user_query": "show students from section A \n",
-    "generated_sql": "SELECT * FROM uploaded_data WHERE LOWER(section) = 'a';",
-    "result": [
-      {
-        "name": "Asha",
-        "age": 20,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 91
-      },
-      {
-        "name": "Kabir",
-        "age": 20,
-        "city": "Chennai",
-        "section": "A",
-        "course": "IT",
-        "marks": 72
-      },
-      {
-        "name": "Riya",
-        "age": 21,
-        "city": "Hyderabad",
-        "section": "A",
-        "course": "AI",
-        "marks": 96
+        "course": "Data Analytics",
+        "marks": 88
       }
     ]
   }
