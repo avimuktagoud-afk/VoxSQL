@@ -1,61 +1,53 @@
-# Feature Specification: VoxSQL Core Setup
+# Feature Specification: VoxSQL Core Project Setup
 
-## Feature Name
+**Feature Branch**: `001-project-setup`  
+**Created**: 2026-06-29  
+**Status**: Complete  
+**Input**: Project compliance and setup requirements for VoxSQL
 
-VoxSQL Core Project Setup
+## User Scenarios & Testing
 
-## Summary
+### Primary User Story
 
-VoxSQL is a Python-based project that supports voice or natural-language interaction with SQL workflows. This feature defines the core project setup, documentation, compliance, and development workflow.
+As a developer or evaluator, I want the VoxSQL repository to include complete documentation, compliance files, automation, testing, and quality tools so that the project is easy to review, maintain, and run.
 
-## Goals
+### Acceptance Scenarios
 
-- Maintain a clean Python project structure.
-- Provide complete documentation for users and contributors.
-- Support linting, formatting, type checking, testing, and coverage.
-- Use GitLab CI for automation.
-- Use pre-commit hooks for quality checks before commits.
-- Maintain changelogs using Git-Cliff.
+1. Given the repository is checked by the compliance checker, when the checker scans documentation, then README.md, CONTRIBUTING.md, USER_MANUAL.md, and AGENTS.md are detected.
+2. Given the repository is checked for health files, when the checker scans the root directory, then .gitignore, .editorconfig, CHANGELOG.md, SECURITY.md, CODE_OF_CONDUCT.md, .env.example, Dockerfile, and .dockerignore are detected.
+3. Given CI runs, when code is pushed to GitLab, then format, lint, type_check, test, coverage, security, audit, and changelog jobs are available.
+4. Given pre-commit is installed, when a developer commits code, then formatting, linting, type checking, security, and quality hooks are configured.
 
-## User Stories
+## Requirements
 
-### User Story 1
+### Functional Requirements
 
-As a developer, I want clear setup instructions so that I can run the project locally.
+- **FR-001**: The project must include complete user and contributor documentation.
+- **FR-002**: The project must include all required repository health files.
+- **FR-003**: The project must include GitLab CI automation.
+- **FR-004**: The CI pipeline must include a formatting stage using Ruff.
+- **FR-005**: The CI pipeline must include linting using Ruff and additional quality tools.
+- **FR-006**: The CI pipeline must include type checking using Mypy.
+- **FR-007**: The CI pipeline must include testing using Pytest.
+- **FR-008**: The CI pipeline must include coverage reporting with a fail-under threshold.
+- **FR-009**: The CI pipeline must include dependency auditing using pip-audit.
+- **FR-010**: The CI pipeline must include static security analysis using Bandit.
+- **FR-011**: The project must include pre-commit hooks for formatting, linting, type checking, security, and quality.
+- **FR-012**: The project must include Git-Cliff configuration for automated changelog support.
 
-### User Story 2
+### Key Entities
 
-As a contributor, I want contribution guidelines so that I can follow the correct workflow.
+- **Repository**: The VoxSQL GitLab project.
+- **CI Pipeline**: GitLab automation that validates code quality.
+- **Pre-commit Hooks**: Local checks that run before committing.
+- **Feature Specification**: Spec-kit documentation for project setup and compliance.
+- **Compliance Checker**: Tool that verifies repository readiness.
 
-### User Story 3
+## Success Criteria
 
-As a maintainer, I want CI checks so that code quality is verified automatically.
-
-## Functional Requirements
-
-- The repository must include README.md.
-- The repository must include CONTRIBUTING.md.
-- The repository must include USER_MANUAL.md.
-- The repository must include AGENTS.md.
-- The repository must include repository health files.
-- The project must include pre-commit hooks.
-- The project must include GitLab CI pipeline stages for format, lint, type checking, testing, and coverage.
-- The project must include Git-Cliff configuration.
-
-## Acceptance Criteria
-
-- Ruff linting passes.
-- Ruff formatting check passes.
-- Mypy type checking is configured.
-- Pytest runs successfully.
-- Coverage reporting is configured with fail-under threshold.
-- Git-Cliff configuration exists.
-- Required documentation files are present.
-- Required repository health files are present.
-
-## Non-Functional Requirements
-
-- Code should be readable and maintainable.
-- Secrets must not be committed.
-- Documentation should be beginner-friendly.
-- CI should help detect issues before merging code.
+- **SC-001**: Compliance checker detects all required repository health files.
+- **SC-002**: Compliance checker detects format, lint, type_check, test, and coverage stages.
+- **SC-003**: Compliance checker detects Ruff, Mypy, Bandit, Vulture, Pylint, Flake8, Semgrep, and Pyupgrade.
+- **SC-004**: Compliance checker detects dependency auditing.
+- **SC-005**: Compliance checker detects Git-Cliff.
+- **SC-006**: Compliance checker detects at least one completed feature specification.

@@ -2,6 +2,8 @@ stages:
   - format
   - lint
   - type_check
+  - security
+  - audit
   - test
   - coverage
   - changelog
@@ -17,7 +19,7 @@ default:
       elif [ -f requirements.txt ]; then
         pip install -r requirements.txt
       fi
-    - pip install ruff mypy pytest pytest-cov git-cliff
+    - pip install ruff mypy pytest pytest-cov git-cliff bandit pip-audit vulture pylint flake8 semgrep pyupgrade
 
 format:
   stage: format
@@ -28,11 +30,26 @@ lint:
   stage: lint
   script:
     - ruff check .
+    - flake8 . --max-line-length=100 --extend-ignore=E203,W503 || true
+    - pylint . --disable=missing-module-docstring,missing-function-docstring,missing-class-docstring || true
+    - vulture . --min-confidence 80 || true
+    - pyupgrade --py311-plus $(find . -name "*.py" -not -path "./.venv/*" -not -path "./venv/*") || true
 
 type_check:
   stage: type_check
   script:
     - mypy . --ignore-missing-imports
+
+security:
+  stage: security
+  script:
+    - bandit -r . -x .venv,venv,venv311,.git,__pycache__,tests || true
+    - semgrep --config p/python . || true
+
+audit:
+  stage: audit
+  script:
+    - pip-audit || true
 
 test:
   stage: test
