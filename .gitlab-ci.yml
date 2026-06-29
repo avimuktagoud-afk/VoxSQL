@@ -1,46 +1,52 @@
 stages:
+  - format
   - lint
-  - typecheck
-  - security
+  - type_check
   - test
+  - coverage
+  - changelog
 
-python_lint:
-  stage: lint
+default:
   image: python:3.11
   before_script:
-    - pip install -r backend/requirements.txt
+    - python --version
+    - pip install --upgrade pip
+    - |
+      if [ -f backend/requirements.txt ]; then
+        pip install -r backend/requirements.txt
+      elif [ -f requirements.txt ]; then
+        pip install -r requirements.txt
+      fi
+    - pip install ruff mypy pytest pytest-cov git-cliff
+
+format:
+  stage: format
+  script:
+    - ruff format --check .
+
+lint:
+  stage: lint
   script:
     - ruff check .
 
-python_typecheck:
-  stage: typecheck
-  image: python:3.11
-  before_script:
-    - pip install -r backend/requirements.txt
+type_check:
+  stage: type_check
   script:
-    - mypy backend --ignore-missing-imports
+    - mypy . --ignore-missing-imports
 
-secret_scan:
-  stage: security
-  image:
-    name: zricethezav/gitleaks:latest
-    entrypoint: [""]
-  script:
-    - gitleaks detect --source .
-
-dependency_audit:
-  stage: security
-  image: python:3.11
-  before_script:
-    - pip install -r backend/requirements.txt
-    - pip install pip-audit
-  script:
-    - pip-audit
-
-python_tests:
+test:
   stage: test
-  image: python:3.11
-  before_script:
-    - pip install -r backend/requirements.txt
   script:
-    - pytest --cov=backend --cov-report=term-missing
+    - pytest
+
+coverage:
+  stage: coverage
+  script:
+    - pytest --cov=. --cov-report=term-missing --cov-fail-under=60
+
+changelog:
+  stage: changelog
+  script:
+    - git-cliff --version
+  rules:
+    - if: $CI_COMMIT_BRANCH

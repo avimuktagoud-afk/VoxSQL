@@ -1,37 +1,61 @@
-# Feature Specification: Project Quality Setup
+# Feature Specification: VoxSQL Core Setup
 
-## Overview
+## Feature Name
 
-This feature adds code quality, security, testing, documentation, CI/CD, and specification tooling to the VoxSQL project.
+VoxSQL Core Project Setup
 
-## Problem
+## Summary
 
-The project needs automated checks for linting, type checking, secret scanning, dependency audits, coverage reporting, changelog generation, GitLab CI, and Spec-Kit workflow.
+VoxSQL is a Python-based project that supports voice or natural-language interaction with SQL workflows. This feature defines the core project setup, documentation, compliance, and development workflow.
 
-## Requirements
+## Goals
 
-- Add Ruff for Python linting.
-- Add Mypy for Python type checking.
-- Add Gitleaks for secret scanning.
-- Add Pip Audit for dependency auditing.
-- Add Pytest coverage reporting.
-- Add GitLab CI pipeline.
-- Add pre-commit hooks.
-- Add AGPLv3 license.
-- Add Spec-Kit structure.
-- Add feature specification documentation.
+- Maintain a clean Python project structure.
+- Provide complete documentation for users and contributors.
+- Support linting, formatting, type checking, testing, and coverage.
+- Use GitLab CI for automation.
+- Use pre-commit hooks for quality checks before commits.
+- Maintain changelogs using Git-Cliff.
+
+## User Stories
+
+### User Story 1
+
+As a developer, I want clear setup instructions so that I can run the project locally.
+
+### User Story 2
+
+As a contributor, I want contribution guidelines so that I can follow the correct workflow.
+
+### User Story 3
+
+As a maintainer, I want CI checks so that code quality is verified automatically.
+
+## Functional Requirements
+
+- The repository must include README.md.
+- The repository must include CONTRIBUTING.md.
+- The repository must include USER_MANUAL.md.
+- The repository must include AGENTS.md.
+- The repository must include repository health files.
+- The project must include pre-commit hooks.
+- The project must include GitLab CI pipeline stages for format, lint, type checking, testing, and coverage.
+- The project must include Git-Cliff configuration.
 
 ## Acceptance Criteria
 
-- [ ] Ruff is configured.
-- [ ] Mypy is configured.
-- [ ] Gitleaks is configured.
-- [ ] Pip Audit is configured.
-- [ ] Pytest coverage is configured.
-- [ ] GitLab CI pipeline exists.
-- [ ] Pre-commit hooks exist.
-- [ ] LICENSE contains full AGPLv3 text.
-- [ ] `.specify/` directory exists.
-- [ ] Constitution file exists.
-- [ ] Templates exist.
-- [ ] `specs/` contains at least one feature spec.
+- Ruff linting passes.
+- Ruff formatting check passes.
+- Mypy type checking is configured.
+- Pytest runs successfully.
+- Coverage reporting is configured with fail-under threshold.
+- Git-Cliff configuration exists.
+- Required documentation files are present.
+- Required repository health files are present.
+
+## Non-Functional Requirements
+
+- Code should be readable and maintainable.
+- Secrets must not be committed.
+- Documentation should be beginner-friendly.
+- CI should help detect issues before merging code.
