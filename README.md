@@ -7,6 +7,11 @@ sdk: docker
 app_port: 8501
 pinned: false
 ---
+## Live Deployment
+
+The VoxSQL web application is deployed and publicly accessible at:
+
+https://varsh2007-voxsql.hf.space
 
 # VoxSQL
 

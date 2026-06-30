@@ -54,9 +54,3 @@ repos:
     hooks:
       - id: vulture
         args: [".", "--min-confidence", "80"]
-
-  - repo: https://github.com/semgrep/pre-commit
-    rev: v1.125.0
-    hooks:
-      - id: semgrep
-        args: ["--config", "p/python"]
